@@ -1,0 +1,4 @@
+[
+  {"id":"en-short","language":"en","reference":"The chart needs a clearer legend.","file":"en-short.ogg","source":"synthetic Flite slt speech"},
+  {"id":"pt-report","language":"pt","reference":"O gráfico precisa de uma legenda mais clara. Não remova os valores de janeiro. Eu acho que o total está errado, mas ainda não conferi os dados. A lista de produtos também deveria mostrar o preço antes de adicionar ao carrinho.","voice":"pt-br","source":"synthetic eSpeak NG speech"}
+]

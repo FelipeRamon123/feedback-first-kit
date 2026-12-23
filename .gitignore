@@ -1,0 +1,11 @@
+.env
+var/
+__pycache__/
+*.pyc
+*.sqlite*
+*.log
+.venv/
+
+
+# Optional browser runtime and model weights (not part of the repository)
+src/browser-asr/

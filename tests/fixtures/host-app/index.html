@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Independent task board</title>
+<style>
+body {font:16px system-ui,sans-serif;margin:24px;color:#222}
+section {padding:16px;margin:16px 0;border:1px solid #bbb;border-radius:8px}
+button,input {font:inherit;padding:8px;margin:4px}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Task board</h1>
+    <p id="statusDisplay">Not ready</p>
+    <button type="button" id="statusToggle">Mark ready</button>
+  </section>
+  <section class="tasks">
+    <h2>Tasks</h2>
+    <form id="taskForm">
+      <label for="taskInput">New task</label>
+      <input id="taskInput" required>
+      <button type="submit">Add task</button>
+    </form>
+    <ul id="taskList"></ul>
+  </section>
+</main>
+<script>
+const statusDisplay = document.getElementById("statusDisplay");
+const statusToggle = document.getElementById("statusToggle");
+statusToggle.addEventListener("click", () => {
+  const ready = statusDisplay.textContent === "Ready";
+  statusDisplay.textContent = ready ? "Not ready" : "Ready";
+  statusToggle.textContent = ready ? "Mark ready" : "Mark not ready";
+});
+document.getElementById("taskForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const input = document.getElementById("taskInput");
+  const text = input.value.trim();
+  if (!text) return;
+  const item = document.createElement("li");
+  item.textContent = text;
+  document.getElementById("taskList").append(item);
+  input.value = "";
+});
+</script>
+</body>
+</html>

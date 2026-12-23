@@ -1,0 +1,58 @@
+services:
+  feedback:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      FEEDBACK_SERVICE_MODE: "1"
+      FEEDBACK_PUBLIC_ORIGIN: ${FEEDBACK_PUBLIC_ORIGIN:?Set your application HTTPS origin}
+      FEEDBACK_GATEWAY_TOKEN: ${FEEDBACK_GATEWAY_TOKEN:?Set a random gateway token}
+      FEEDBACK_REVISION: ${FEEDBACK_REVISION:-v1}
+      FEEDBACK_TARGETS_FILE: /config/targets.json
+      FEEDBACK_LOCAL_ASR: ${FEEDBACK_LOCAL_ASR:-0}
+      FEEDBACK_ASR_URL: http://report-asr:8079/transcribe
+      FEEDBACK_REPORT_AI: ${FEEDBACK_REPORT_AI:-0}
+      FEEDBACK_OPENROUTER_KEY: ${FEEDBACK_OPENROUTER_KEY:-}
+    ports:
+      - "127.0.0.1:${FEEDBACK_HOST_PORT:-8000}:8000"
+    volumes:
+      - feedback-data:/data
+      - ./deploy/targets.json:/config/targets.json:ro
+    networks: [default, asr-private]
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777"]
+    cpus: 0.50
+    mem_limit: 384m
+    pids_limit: 80
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
+  report-asr:
+    profiles: [voice]
+    build:
+      context: backend
+      dockerfile: report_asr/Dockerfile
+    restart: unless-stopped
+    environment:
+      REPORT_WHISPER_LANGUAGE: ${FEEDBACK_WHISPER_LANGUAGE:-auto}
+    networks: [asr-private]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=24m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: "2"
+    mem_limit: 1024m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8079/health',timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+volumes:
+  feedback-data:
+networks:
+  asr-private:
+    internal: true

@@ -1,0 +1,133 @@
+openapi: 3.1.0
+info:
+  title: Feedback First Kit
+  version: 1.0.0
+  description: Same-origin HTTP contract. The trusted host gateway authenticates access and injects X-Feedback-Gateway privately.
+paths:
+  /api/report-assist:
+    get:
+      summary: Available optional capabilities
+      responses:
+        '200': {description: Feature flags}
+        '403': {description: Gateway or origin rejected}
+  /api/feedback:
+    post:
+      summary: Submit a report with a component ID, text and optional image/selection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reportId, componentId, text]
+              properties:
+                reportId: {type: string, pattern: '^[0-9a-f]{32}$'}
+                componentId: {type: string, maxLength: 100}
+                text: {type: string, minLength: 8, maxLength: 3600}
+                image: {type: string, description: Base64 encoded image}
+                selection: {type: object, description: viewId, selector, anchor (nullable) and optional region}
+      responses:
+        '201': {description: Saved}
+        '200': {description: Identical replay}
+        '400': {description: Invalid data}
+        '403': {description: Gateway or origin rejected}
+        '409': {description: Report ID conflict}
+        '413': {description: Payload or image storage limit exceeded}
+        '429': {description: Image processing busy}
+        '503': {description: Storage unavailable}
+  /api/report-assist/jobs:
+    post:
+      summary: Accept audio for asynchronous transcription
+      parameters:
+        - $ref: '#/components/parameters/Job'
+        - $ref: '#/components/parameters/Resume'
+      requestBody:
+        required: true
+        content:
+          audio/webm: {schema: {type: string, format: binary}}
+          audio/ogg: {schema: {type: string, format: binary}}
+          audio/mp4: {schema: {type: string, format: binary}}
+      responses:
+        '202': {description: Accepted}
+        '400': {description: Invalid job or owner}
+        '415': {description: Invalid audio}
+        '429': {description: Worker busy}
+  /api/report-assist/jobs/rewrite:
+    post:
+      summary: Accept text for asynchronous optional AI rewriting
+      parameters:
+        - $ref: '#/components/parameters/Job'
+        - $ref: '#/components/parameters/Resume'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reportId, text], properties: {reportId: {type: string}, text: {type: string}, componentId: {type: string}}}
+      responses:
+        '202': {description: Accepted}
+        '429': {description: Worker busy}
+  /api/report-assist/jobs/{id}:
+    get:
+      summary: Poll an accepted job
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Resume'
+      responses:
+        '200': {description: Job state working, ready or failed}
+        '404': {description: Unknown, expired or different owner}
+  /api/report-assist/jobs/{id}/cancel:
+    post:
+      summary: Cancel an accepted job
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Resume'
+      responses:
+        '200': {description: Cancellation acknowledged}
+        '404': {description: Unknown or different owner}
+  /api/feedback/host:
+    post:
+      summary: Internal only, gated by host adapter configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reportId, text, target]
+              properties:
+                reportId: {type: string, pattern: '^[0-9a-f]{32}$'}
+                text: {type: string, minLength: 8, maxLength: 3600}
+                image: {type: string}
+                target:
+                  type: object
+                  required: [componentId, instanceId, viewId, revision, selection, metadata]
+                  properties:
+                    componentId: {type: string}
+                    instanceId: {type: string}
+                    viewId: {type: string}
+                    revision: {type: string}
+                    selection: {type: [object, 'null']}
+                    metadata: {type: object, properties: {mode: {type: string}, stage: {type: integer}}}
+      responses:
+        '201': {description: Saved}
+        '200': {description: Identical replay}
+        '409': {description: Conflict}
+  /api/report-assist/jobs/rewrite-host:
+    post:
+      summary: Internal only, accepts text and validated server-derived componentContext
+      parameters:
+        - $ref: '#/components/parameters/Job'
+        - $ref: '#/components/parameters/Resume'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reportId, text], properties: {reportId: {type: string}, text: {type: string}, componentContext: {type: string, maxLength: 600}}}
+      responses:
+        '202': {description: Accepted}
+        '429': {description: Worker busy}
+components:
+  parameters:
+    Job: {name: X-Report-Job, in: header, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
+    Resume: {name: X-Report-Resume, in: header, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
+    Id: {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}

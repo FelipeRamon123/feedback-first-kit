@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m compileall -q backend tests
+      - run: python tests/run.py
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FEEDBACK_PUBLIC_ORIGIN: https://example.test
+      FEEDBACK_GATEWAY_TOKEN: '1111111111111111111111111111111111111111111111111111111111111111'
+      FEEDBACK_LOCAL_ASR: '1'
+      FEEDBACK_REPORT_AI: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - run: docker compose --profile voice up -d --build --wait --wait-timeout 180
+      - run: |
+          curl --fail --silent http://127.0.0.1:8000/health
+          curl --fail --silent -H 'Host: example.test' -H "X-Feedback-Gateway: $FEEDBACK_GATEWAY_TOKEN" http://127.0.0.1:8000/api/report-assist
+          python tests/evals.py --asr-compose
+      - if: always()
+        run: docker compose --profile voice down -v

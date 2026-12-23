@@ -1,0 +1,5 @@
+[
+  {"id":"pt-spelling","input":"Ah, está aparecendo um testão no card, sabe? Um bloco enorme de texto. Eu queria separar a regra do exemplo, mas sem tirar nenhum dos dois.","checks":["Correct textão (not testão) in context.","Keep both the rule and the example.","Do not invent a cause."],"required":["textão","regra","exemplo"],"forbidden":["testão"]},
+  {"id":"en-uncertainty","input":"Um, the chart shows 14 deliveries, but I think the total should be 16. I haven't checked the data yet. Please keep the January values.","checks":["Retain 14 and 16.","Preserve uncertainty and the January requirement.","Do not assert the total is definitely wrong."],"required":["14","16","january"],"forbidden":[]},
+  {"id":"pt-music","input":"Ah, assim, acho que esses aplausos ficam ruins, sabe? Não combinam com o estilo de relaxamento que tô querendo. Talvez pudesse recomendar uma música sem aplausos.","checks":["Keep the request about applause and relaxation.","Do not invent a diagnosis.","Keep it concise and in Portuguese."],"required":["aplaus","relax"],"forbidden":[]}
+]
